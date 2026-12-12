@@ -1,0 +1,16 @@
+{
+  "name": "last-orbit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Последняя орбита — статика + WebSocket-сервер для кооператива",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
