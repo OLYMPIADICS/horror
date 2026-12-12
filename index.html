@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0f0e" />
+    <meta name="description" content="Последняя орбита — 3D-игра о физике, обломках ракеты и монстре, который слышит ваш микрофон." />
+    <title>ПОСЛЕДНЯЯ ОРБИТА</title>
+    <script type="module" crossorigin src="./assets/index-Cwp0BeDv.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DjLqY8KV.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="world" aria-label="3D-сцена игры"></canvas>
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <filter id="chroma" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+          <feColorMatrix in="SourceGraphic" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+          <feOffset in="r" dx="3" result="ro" />
+          <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0" result="gb" />
+          <feOffset in="gb" dx="-2" result="gbo" />
+          <feBlend in="ro" in2="gbo" mode="screen" />
+        </filter>
+      </svg>
+      <div id="scene-fx" aria-hidden="true">
+        <div class="fx-vignette"></div>
+        <div class="fx-noise"></div>
+      </div>
+
+      <section id="loading-screen" class="screen loading-screen">
+        <div class="game-title"><span>ПОСЛЕДНЯЯ</span> <span>ОРБИТА</span></div>
+        <div class="loading-track"><div id="loading-bar"></div></div>
+        <div class="loading-row">
+          <span id="loading-label">ИНИЦИАЛИЗАЦИЯ СИСТЕМ...</span>
+          <span id="loading-percent">0%</span>
+        </div>
+        <p class="loading-hint">Наденьте наушники и разрешите микрофон.</p>
+      </section>
+
+      <section id="menu-screen" class="screen menu-screen hidden">
+        <header class="menu-top">
+          <span>HELIOS</span>
+          <span>©2048</span>
+        </header>
+
+        <h1 class="game-title"><span>ПОСЛЕДНЯЯ</span> <span>ОРБИТА</span></h1>
+
+        <div class="menu-bottom">
+          <p class="tagline">Прятаться не поможет. Соберите ракету и улетайте, пока оно вас не услышало.</p>
+          <button id="btn-solo" class="btn btn-primary" type="button">НАЧАТЬ</button>
+          <p class="caution">Осторожно: резкие звуки и внезапные появления</p>
+          <nav class="menu-links">
+            <button id="btn-coop" class="text-btn" type="button">КООПЕРАТИВ</button>
+            <button id="btn-codex" class="text-btn" type="button">СПРАВОЧНИК</button>
+            <button id="btn-controls-menu" class="text-btn" type="button">УПРАВЛЕНИЕ</button>
+            <button id="btn-mic" class="text-btn" type="button" title="Разрешить микрофон"><span id="mic-chip-label">МИКРОФОН ВЫКЛ</span></button>
+            <button id="btn-settings-menu" class="text-btn" type="button">НАСТРОЙКИ</button>
+          </nav>
+        </div>
+      </section>
+
+      <section id="game-hud" class="hidden">
+        <pre id="build-panel" class="build-panel"></pre>
+        <div class="hud-top-left">
+          <div id="hud-objective-title" class="hud-objective">СОБЕРИТЕ ОБЛОМКИ РАКЕТЫ</div>
+          <div id="hud-objective-sub" class="hud-objective-sub">Найдите модули на поверхности Луны</div>
+          <div id="frag-pips" class="frag-pips"></div>
+        </div>
+
+        <div class="hud-top-right">
+          <div id="hud-players" class="hud-players"></div>
+          <div class="hud-actions">
+            <button id="btn-hud-codex" class="hud-icon-btn" type="button" title="Справочник (F)">F</button>
+            <button id="btn-hud-mic" class="hud-icon-btn" type="button" title="Микрофон (M)">M</button>
+            <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Пауза (Esc)">Ⅱ</button>
+          </div>
+        </div>
+
+        <div id="hud-prompt" class="hud-prompt hidden">
+          <span class="key-cap">E</span>
+          <span id="hud-prompt-text">ПОДОБРАТЬ ОБЛОМОК</span>
+        </div>
+
+        <div id="monster-warning" class="monster-warning">
+          <b id="monster-warning-title">ОНО БЛИЗКО</b>
+          <span id="monster-warning-sub">БЕГИТЕ ИЛИ ЗАМРИТЕ</span>
+        </div>
+
+        <div class="hud-bottom-left">
+          <div class="noise-head">
+            <span>ВХОДЯЩИЙ ЗВУК</span>
+            <b id="noise-value">00%</b>
+          </div>
+          <div class="noise-meter">
+            <div id="noise-fill" class="noise-fill"></div>
+            <div class="noise-threshold" title="Порог слышимости"></div>
+          </div>
+          <div class="noise-foot">
+            <span id="mic-status">МИКРОФОН: ПОИСК СИГНАЛА</span>
+            <span id="noise-state">ТИШИНА</span>
+          </div>
+        </div>
+
+        <div class="hud-bottom-right">
+          <div class="compass">
+            <div id="compass-arrow" class="compass-arrow">▲</div>
+            <div>
+              <b id="compass-label" class="compass-copy">БЛИЖАЙШИЙ ОБЛОМОК</b>
+              <span id="compass-distance">— м</span>
+            </div>
+          </div>
+          <div class="mission-clock">
+            <span>НА ПОВЕРХНОСТИ</span>
+            <b id="hud-clock">00:00</b>
+          </div>
+        </div>
+
+        <div id="lock-hint" class="lock-hint hidden">
+          <span>КЛИКНИТЕ, ЧТОБЫ ЗАХВАТИТЬ МЫШЬ · WASD — ДВИЖЕНИЕ · ESC — ПАУЗА</span>
+        </div>
+
+        <div class="crosshair" aria-hidden="true"></div>
+      </section>
+
+      <section id="lobby-screen" class="screen lobby-screen hidden">
+        <div class="lobby-wrap">
+          <h2>ТИШИНА ЛЮБИТ КОМПАНИЮ</h2>
+          <p>До четырёх инженеров. Один монстр. Он выбирает того, кто громче.</p>
+          <p>Для игры по сети запустите сервер: <code>npm start</code> и откройте адрес на всех устройствах.</p>
+            <div id="lobby-connect">
+              <label class="field">
+                <span>ПОЗЫВНОЙ</span>
+                <input id="lobby-name" type="text" maxlength="16" placeholder="КАЙ-01" autocomplete="off" />
+              </label>
+              <button id="btn-create-room" class="btn btn-primary" type="button">СОЗДАТЬ КОМНАТУ</button>
+              <label class="field">
+                <span>КОД КОМНАТЫ</span>
+                <input id="lobby-code" type="text" maxlength="6" placeholder="A7K2Q" autocomplete="off" />
+              </label>
+              <button id="btn-join-room" class="btn btn-secondary" type="button">ПОДКЛЮЧИТЬСЯ ПО КОДУ</button>
+              <div id="lobby-error" class="lobby-error hidden"></div>
+            </div>
+
+            <div id="lobby-room" class="hidden">
+              <div class="room-head">
+                <div>
+                  <div class="room-status">КОД ЭКИПАЖА</div>
+                  <button id="btn-copy-code" class="room-code" type="button" title="Скопировать код">A7K2Q</button>
+                </div>
+                <div class="room-status"><span id="lobby-status">ОЖИДАНИЕ</span></div>
+              </div>
+              <div class="room-players-head"><span>ЭКИПАЖ</span><span id="lobby-count">1/4</span></div>
+              <div id="lobby-players" class="lobby-players"></div>
+              <p>Микрофон каждого игрока передаёт уровень шума монстру.</p>
+              <div class="lobby-room-actions">
+                <button id="btn-ready" class="btn btn-secondary" type="button">Я ГОТОВ</button>
+                <button id="btn-start-coop" class="btn btn-primary" type="button">НАЧАТЬ МИССИЮ</button>
+                <button id="btn-leave-room" class="text-btn" type="button">ПОКИНУТЬ КОМНАТУ</button>
+              </div>
+              <div id="lobby-hint" class="lobby-hint">Хост запускает миссию, когда все готовы.</div>
+            </div>
+            <button id="btn-lobby-back" class="text-btn" type="button">НАЗАД</button>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="screen pause-screen hidden">
+        <div class="pause-card">
+          <h2>ПАУЗА</h2>
+          <div class="pause-actions">
+            <button id="btn-resume" class="btn btn-primary" type="button">ПРОДОЛЖИТЬ</button>
+            <button id="btn-pause-codex" class="btn btn-secondary" type="button">ФИЗИЧЕСКИЙ СПРАВОЧНИК</button>
+            <button id="btn-pause-settings" class="btn btn-secondary" type="button">НАСТРОЙКИ</button>
+            <button id="btn-pause-menu" class="text-btn" type="button">ВЫЙТИ В МЕНЮ</button>
+          </div>
+          <div class="pause-help">
+            <span><b>WASD</b> движение</span>
+            <span><b>SHIFT</b> бег</span>
+            <span><b>CTRL</b> красться</span>
+            <span><b>SPACE</b> прыжок</span>
+            <span><b>E</b> резать / ставить</span>
+            <span><b>Q</b> снять бак</span>
+            <span><b>C</b> цепь</span>
+            <span><b>G</b> выбросить</span>
+            <span><b>1–9</b> выбор детали</span>
+            <span><b>ENTER</b> запуск</span>
+            <span><b>F</b> справочник</span>
+            <span><b>M</b> микрофон</span>
+          </div>
+        </div>
+      </section>
+
+      <section id="settings-screen" class="screen settings-screen hidden">
+        <div class="settings-card">
+          <h2>НАСТРОЙКИ</h2>
+          <div class="settings-grid">
+            <label class="setting-row">
+              <span>ЧУВСТВИТЕЛЬНОСТЬ МИКРОФОНА</span>
+              <input id="setting-mic" type="range" min="0.3" max="3" step="0.05" value="1.2" />
+              <b id="setting-mic-value">1.20×</b>
+            </label>
+            <label class="setting-row">
+              <span>ГРОМКОСТЬ</span>
+              <input id="setting-volume" type="range" min="0" max="1" step="0.05" value="0.7" />
+              <b id="setting-volume-value">70%</b>
+            </label>
+            <label class="setting-row">
+              <span>ЧУВСТВИТЕЛЬНОСТЬ МЫШИ</span>
+              <input id="setting-mouse" type="range" min="0.2" max="2" step="0.05" value="0.8" />
+              <b id="setting-mouse-value">0.80×</b>
+            </label>
+            <label class="setting-row">
+              <span>КАЧЕСТВО ГРАФИКИ</span>
+              <select id="setting-quality">
+                <option value="high">ВЫСОКОЕ</option>
+                <option value="medium" selected>СРЕДНЕЕ</option>
+                <option value="low">НИЗКОЕ</option>
+              </select>
+              <b></b>
+            </label>
+            <label class="setting-row toggle-row">
+              <span>ИНВЕРТИРОВАТЬ ОСЬ Y</span>
+              <input id="setting-invert" type="checkbox" />
+              <b></b>
+            </label>
+            <label class="setting-row toggle-row">
+              <span>ШАГИ И ЭМБИЕНТ</span>
+              <input id="setting-sfx" type="checkbox" checked />
+              <b></b>
+            </label>
+          </div>
+          <div class="settings-foot">
+            <button id="btn-mic-settings" class="btn btn-secondary" type="button">ПРОВЕРИТЬ МИКРОФОН</button>
+            <span id="settings-mic-status">МИКРОФОН НЕ АКТИВЕН</span>
+          </div>
+          <button id="btn-settings-close" class="text-btn" type="button">ЗАКРЫТЬ</button>
+        </div>
+      </section>
+
+      <pre id="flight-hud" class="flight-hud hidden"></pre>
+    <div id="modal-root"></div>
+      <div id="toast-root" aria-live="polite"></div>
+      <div id="rotate-hint" class="rotate-hint hidden">
+        <b>ПОВЕРНИТЕ УСТРОЙСТВО</b>
+      </div>
+    </div>
+  </body>
+</html>
